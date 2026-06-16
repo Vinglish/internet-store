@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: internet-store
+  datasource:
+    url: jdbc:postgresql://localhost:5432/internet_store
+    username: postgres
+    password: postgres
+
+store:
+  hibernate:
+    dialect: org.hibernate.dialect.PostgreSQLDialect
+    hbm2ddl-auto: update
+    show-sql: true
+  jwt:
+    secret: "teaching-store-jwt-secret-key-min-32-characters-long"
+    expiration-ms: 86400000
+
+server:
+  port: 8080
+
+logging:
+  level:
+    org.hibernate.SQL: DEBUG
