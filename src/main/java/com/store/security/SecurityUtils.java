@@ -1,30 +1,42 @@
 package com.store.security;
 
-import com.store.entity.UserRole;
+import com.store.entity.Role;
 import com.store.exception.StoreErrorCode;
 import com.store.exception.StoreException;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
+
+import java.util.List;
+import java.util.Optional;
 
 public final class SecurityUtils {
 
     private SecurityUtils() {
     }
 
-    public static SecurityUser currentUser() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+    public static Optional<SecurityUser> optionalCurrentUser() {
+        var authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
         if (authentication != null && authentication.getPrincipal() instanceof SecurityUser securityUser) {
-            return securityUser;
+            return Optional.of(securityUser);
         }
-        throw StoreException.of(StoreErrorCode.INVALID_CREDENTIALS);
+        return Optional.empty();
+    }
+
+    public static SecurityUser currentUser() {
+        return optionalCurrentUser()
+                .orElseThrow(() -> StoreException.of(StoreErrorCode.INVALID_CREDENTIALS));
     }
 
     public static Long currentUserId() {
         return currentUser().getId();
     }
 
+    public static boolean hasRole(Role role) {
+        return optionalCurrentUser()
+                .map(user -> user.getRoles().contains(role))
+                .orElse(false);
+    }
+
     public static boolean isAdmin() {
-        return currentUser().getRole() == UserRole.ADMIN;
+        return hasRole(Role.ADMIN);
     }
 
     public static void assertOwnerOrAdmin(Long userId) {

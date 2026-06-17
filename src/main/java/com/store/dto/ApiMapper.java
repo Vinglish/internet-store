@@ -1,5 +1,6 @@
 package com.store.dto;
 
+import com.store.entity.Role;
 import com.store.entity.*;
 
 import java.util.List;
@@ -9,12 +10,12 @@ public final class ApiMapper {
     private ApiMapper() {
     }
 
-    public static UserResponse toUserResponse(User user, Wallet wallet) {
+    public static UserResponse toUserResponse(User user, Wallet wallet, List<Role> roles) {
         return new UserResponse(
                 user.getId(),
                 user.getUsername(),
                 user.getEmail(),
-                user.getRole().name(),
+                roles.stream().map(Role::name).toList(),
                 wallet != null ? toWalletResponse(wallet) : null
         );
     }

@@ -26,6 +26,7 @@ public class AuthService {
         if (!passwordEncoder.matches(password, user.getPassword())) {
             throw StoreException.of(StoreErrorCode.INVALID_CREDENTIALS);
         }
-        return new LoginResponse(jwtService.generateToken(user));
+        var roles = userService.findRolesByUserId(user.getId());
+        return new LoginResponse(jwtService.generateToken(user, roles));
     }
 }

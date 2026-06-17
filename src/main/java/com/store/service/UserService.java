@@ -1,10 +1,6 @@
 package com.store.service;
 
-import com.store.entity.Cart;
-import com.store.entity.ShopOrder;
-import com.store.entity.User;
-import com.store.entity.UserRole;
-import com.store.entity.Wallet;
+import com.store.entity.*;
 import com.store.exception.StoreErrorCode;
 import com.store.exception.StoreException;
 import org.hibernate.Session;
@@ -28,10 +24,17 @@ public class UserService {
     }
 
     public User register(String username, String email, String rawPassword, BigDecimal initialBalance) {
-        return register(username, email, rawPassword, initialBalance, UserRole.USER);
+        return register(username, email, rawPassword, initialBalance, List.of(Role.USER));
     }
 
-    public User register(String username, String email, String rawPassword, BigDecimal initialBalance, UserRole role) {
+    public User register(String username, String email, String rawPassword, BigDecimal initialBalance, List<Role> roles) {
+        List<Role> effectiveRoles = roles == null || roles.isEmpty()
+                ? List.of(Role.USER)
+                : roles.stream().distinct().toList();
+        return register(username, email, rawPassword, initialBalance, effectiveRoles.toArray(Role[]::new));
+    }
+
+    public User register(String username, String email, String rawPassword, BigDecimal initialBalance, Role... roles) {
         Session session = sessionFactory.openSession();
         Transaction tx = session.beginTransaction();
         try {
@@ -49,9 +52,15 @@ public class UserService {
             user.setUsername(username);
             user.setEmail(email);
             user.setPassword(passwordEncoder.encode(rawPassword));
-            user.setRole(role);
             session.persist(user);
             session.flush();
+
+            for (Role role : roles) {
+                UsersRole usersRole = new UsersRole();
+                usersRole.setUser(user);
+                usersRole.setRole(role);
+                session.persist(usersRole);
+            }
 
             Wallet wallet = new Wallet();
             wallet.setUser(user);
@@ -107,6 +116,26 @@ public class UserService {
 
             tx.commit();
             return users;
+        } catch (RuntimeException e) {
+            tx.rollback();
+            throw e;
+        } finally {
+            session.close();
+        }
+    }
+
+    public List<Role> findRolesByUserId(Long userId) {
+        Session session = sessionFactory.openSession();
+        Transaction tx = session.beginTransaction();
+        try {
+
+            List<Role> roles = session
+                    .createQuery("SELECT ur.role FROM UsersRole ur WHERE ur.user.id = :userId", Role.class)
+                    .setParameter("userId", userId)
+                    .getResultList();
+
+            tx.commit();
+            return roles;
         } catch (RuntimeException e) {
             tx.rollback();
             throw e;
@@ -177,6 +206,10 @@ public class UserService {
             if (user == null) {
                 throw StoreException.of(StoreErrorCode.USER_NOT_FOUND, id);
             }
+
+            session.createMutationQuery("DELETE FROM UsersRole ur WHERE ur.user.id = :userId")
+                    .setParameter("userId", id)
+                    .executeUpdate();
 
             session.createMutationQuery("DELETE FROM CommentLike l WHERE l.user.id = :userId")
                     .setParameter("userId", id)

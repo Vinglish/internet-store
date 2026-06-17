@@ -1,5 +1,6 @@
 package com.store.dto;
 
+import com.store.entity.Role;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.PositiveOrZero;
@@ -9,6 +10,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @Getter
 @Setter
@@ -28,4 +30,6 @@ public class RegisterUserRequest {
 
     @PositiveOrZero
     private BigDecimal initialBalance;
+
+    private List<Role> roles;
 }

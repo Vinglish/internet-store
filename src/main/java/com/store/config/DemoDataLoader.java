@@ -1,6 +1,6 @@
 package com.store.config;
 
-import com.store.entity.UserRole;
+import com.store.entity.Role;
 import com.store.service.ProductService;
 import com.store.service.UserService;
 import org.springframework.boot.CommandLineRunner;
@@ -25,8 +25,8 @@ public class DemoDataLoader implements CommandLineRunner {
             return;
         }
 
-        userService.register("Admin", "admin@store.local", "admin123", BigDecimal.ZERO, UserRole.ADMIN);
-        userService.register("Student", "student@store.local", "student123", new BigDecimal("50000"), UserRole.USER);
+        userService.register("Admin", "admin@store.local", "admin123", BigDecimal.ZERO, Role.ADMIN, Role.USER);
+        userService.register("Student", "student@store.local", "student123", new BigDecimal("50000"), Role.USER);
 
         productService.create("KB-001", "Mechanical Keyboard", "RGB switches", new BigDecimal("4500"), 20);
         productService.create("MS-042", "Wireless Mouse", "Ergonomic", new BigDecimal("1200"), 50);

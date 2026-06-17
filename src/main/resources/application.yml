@@ -2,9 +2,9 @@ spring:
   application:
     name: internet-store
   datasource:
-    url: jdbc:postgresql://localhost:5432/internet_store
-    username: postgres
-    password: postgres
+    url: jdbc:postgresql://localhost:5432/store
+    username: myUser
+    password: myPass
 
 store:
   hibernate:

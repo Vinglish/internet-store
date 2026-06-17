@@ -7,8 +7,8 @@ import com.nimbusds.jose.crypto.MACSigner;
 import com.nimbusds.jose.crypto.MACVerifier;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+import com.store.entity.Role;
 import com.store.entity.User;
-import com.store.entity.UserRole;
 import com.store.exception.StoreErrorCode;
 import com.store.exception.StoreException;
 import org.springframework.beans.factory.annotation.Value;
@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import java.nio.charset.StandardCharsets;
 import java.text.ParseException;
 import java.util.Date;
+import java.util.List;
 
 @Service
 public class JwtService {
@@ -31,13 +32,15 @@ public class JwtService {
         this.expirationMs = expirationMs;
     }
 
-    public String generateToken(User user) {
+    public String generateToken(User user, List<Role> roles) {
         try {
             Date now = new Date();
+            List<String> roleNames = roles.stream().map(Role::name).toList();
+
             JWTClaimsSet claims = new JWTClaimsSet.Builder()
                     .subject(String.valueOf(user.getId()))
                     .claim("email", user.getEmail())
-                    .claim("role", user.getRole().name())
+                    .claim("roles", roleNames)
                     .issueTime(now)
                     .expirationTime(new Date(now.getTime() + expirationMs))
                     .build();
@@ -65,14 +68,15 @@ public class JwtService {
 
             Long id = Long.parseLong(claims.getSubject());
             String email = claims.getStringClaim("email");
-            UserRole role = UserRole.valueOf(claims.getStringClaim("role"));
+            List<Role> roles = claims.getStringListClaim("roles").stream()
+                    .map(Role::valueOf)
+                    .toList();
 
             User user = new User();
             user.setId(id);
             user.setEmail(email);
-            user.setRole(role);
             user.setPassword("");
-            return new SecurityUser(user);
+            return new SecurityUser(user, roles);
         } catch (ParseException | JOSEException e) {
             throw StoreException.of(StoreErrorCode.INVALID_CREDENTIALS);
         }

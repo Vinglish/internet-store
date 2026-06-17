@@ -7,6 +7,7 @@ import com.store.dto.UpdateUserRequest;
 import com.store.dto.OrderResponse;
 import com.store.dto.UserResponse;
 import com.store.dto.WalletResponse;
+import com.store.entity.User;
 import com.store.security.SecurityUtils;
 import com.store.service.OrderService;
 import com.store.service.UserService;
@@ -36,31 +37,31 @@ public class UserController {
                 request.getUsername(),
                 request.getEmail(),
                 request.getPassword(),
-                request.getInitialBalance()
+                request.getInitialBalance(),
+                request.getRoles()
         );
-        return ApiMapper.toUserResponse(user, userService.findWalletByUserId(user.getId()));
+        return toResponse(user);
     }
 
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
     public List<UserResponse> list() {
         return userService.findAll().stream()
-                .map(user -> ApiMapper.toUserResponse(user, userService.findWalletByUserId(user.getId())))
+                .map(this::toResponse)
                 .toList();
     }
 
     @GetMapping("/{id}")
     public UserResponse get(@PathVariable Long id) {
         SecurityUtils.assertOwnerOrAdmin(id);
-        var user = userService.findById(id);
-        return ApiMapper.toUserResponse(user, userService.findWalletByUserId(id));
+        return toResponse(userService.findById(id));
     }
 
     @PutMapping("/{id}")
     public UserResponse update(@PathVariable Long id, @Valid @RequestBody UpdateUserRequest request) {
         SecurityUtils.assertOwnerOrAdmin(id);
         var user = userService.update(id, request.getUsername(), request.getEmail());
-        return ApiMapper.toUserResponse(user, userService.findWalletByUserId(id));
+        return toResponse(user);
     }
 
     @DeleteMapping("/{id}")
@@ -80,5 +81,13 @@ public class UserController {
     public List<OrderResponse> orders(@PathVariable Long id) {
         SecurityUtils.assertOwnerOrAdmin(id);
         return orderService.findByUserId(id);
+    }
+
+    private UserResponse toResponse(User user) {
+        return ApiMapper.toUserResponse(
+                user,
+                userService.findWalletByUserId(user.getId()),
+                userService.findRolesByUserId(user.getId())
+        );
     }
 }
